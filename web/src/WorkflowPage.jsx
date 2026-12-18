@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, BadgeCheck, ChevronDown, ChevronRight, CircleAlert, KeyRound, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronDown, ChevronRight, CircleAlert, KeyRound, Plus, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 
 const money = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value || 0));
 const dateTime = value => value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const stateLabel = state => ({ SUBMITTED: 'Awaiting review', APPROVED: 'Approved', REJECTED: 'Rejected', FULFILLED: 'PO issued' }[state] || state);
 
-export default function WorkflowPage() {
+export default function WorkflowPage({ onDemo }) {
   const [token, setToken] = useState(() => sessionStorage.getItem('workflow-token') || '');
   const [tokenDraft, setTokenDraft] = useState(() => sessionStorage.getItem('workflow-token') || '');
   const [data, setData] = useState(null);
@@ -73,7 +73,7 @@ export default function WorkflowPage() {
     <form className="workflow-auth" onSubmit={changeToken}><KeyRound size={16}/><div className="workflow-auth-copy"><b>Workflow access</b><small>Use an API token configured for your role. It stays in this browser tab.</small></div><input type="password" autoComplete="off" placeholder="Paste access token" value={tokenDraft} onChange={event => setTokenDraft(event.target.value)} aria-label="Workflow access token"/><button className="workflow-connect" type="submit">Connect</button>{data&&<span className="workflow-role"><ShieldCheck size={13}/>{data.actor} · {data.role}</span>}</form>
     {error&&<div className="workflow-alert"><CircleAlert size={15}/>{error}</div>}
     {message&&<div className="workflow-success"><BadgeCheck size={15}/>{message}</div>}
-    {!token&&<div className="workflow-empty"><KeyRound size={20}/><b>Connect with a workflow token</b><p>Configure tokens in <code>WORKFLOW_API_TOKENS</code> and paste one here to view requests and inventory.</p></div>}
+    {!token&&<div className="workflow-empty"><KeyRound size={20}/><b>Welcome to Purchasing</b><p>Use a workflow token for real requests and inventory. New here? Explore a safe sample workflow first; demo changes never reach production.</p><button className="workflow-demo-launch" type="button" onClick={onDemo}><Sparkles size={14}/> Try the interactive demo <ArrowRight size={13}/></button><small className="workflow-token-help">Have a token? Paste it above to connect to production.</small></div>}
     {token&&data&&<>
       <div className="workflow-kpis"><div><span>OPEN REQUESTS</span><b>{data.requests.filter(item => item.status === 'SUBMITTED').length}</b></div><div><span>APPROVAL LIMIT</span><b>{money(data.approval_limit)}</b><small>Admin role can approve above this amount</small></div><div><span>INVENTORY SKUS</span><b>{inventory.length}</b></div></div>
       <div className="workflow-columns">
