@@ -109,6 +109,32 @@ When the dashboard cannot reach the API, it displays clearly labeled sample valu
 | `GET /api/recalls?make=Toyota&limit=100` | Normalized recall records |
 | `POST /api/run?start_year=2022&end_year=2026` | Start an ingestion run |
 
+## Purchase and inventory workflow
+
+The Purchasing tab adds a small approval flow alongside the recall monitor. A request is submitted for review, an approver can approve or reject it, and purchasing issues the PO to receive the ordered quantity into stock. Each transition is written to `workflow_audit_log`.
+
+```text
+Requester ── submit ──► SUBMITTED ── approve ──► APPROVED ── issue PO ──► FULFILLED
+                             │                         │                     │
+                             └── reject ──► REJECTED   └────── audit ───────┘
+```
+
+The additive SQLAlchemy models create `purchase_requests`, `inventory_items`, and `workflow_audit_log` when the existing database initialization runs. A small sample stock list is inserted only when inventory is empty. Requests keep an SKU alongside the requested item so PO receipt can update the correct stock row. Amounts are stored as fixed precision decimals in USD.
+
+Set `WORKFLOW_API_TOKENS` to a JSON object mapping bearer tokens to an actor and role. Supported roles are `requester`, `approver`, `purchasing`, and `admin`. Approvers can approve up to `PURCHASE_APPROVAL_LIMIT`; admins can approve above it. A requester cannot approve their own request. Only purchasing or admin can issue a PO. The example tokens in `.env.example` are for local development only; replace them before exposing the API.
+
+For local setup, copy `.env.example` to `.env`, then start the API and dashboard using the commands above. Open **Purchasing** and paste a token such as `requester-demo`, `approver-demo`, `buyer-demo`, or `admin-demo`. The browser stores it in `sessionStorage` for the current tab.
+
+| Route | Description |
+|---|---|
+| `GET /api/requests` | List requests, inventory, actor role, and approval limit |
+| `POST /api/requests` | Submit a request (`item`, `sku`, `qty`, `amount`) |
+| `POST /api/requests/{id}/approve` | Approve a submitted request with role and budget checks |
+| `POST /api/requests/{id}/reject` | Reject a submitted request (optional `reason`) |
+| `POST /api/requests/{id}/issue-po` | Fulfill an approved request and increment inventory atomically |
+| `GET /api/requests/{id}/audit` | Read the transition history |
+| `GET /api/inventory` | List current stock levels |
+
 ## Quality controls
 
 | Check | What it catches | What happens |

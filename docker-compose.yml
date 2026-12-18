@@ -21,6 +21,8 @@ services:
       DATABASE_URL: postgresql+psycopg://recallops:recallops-local@postgres:5432/recallops
       RAW_DATA_DIR: /app/data/raw
       QUARANTINE_DIR: /app/data/quarantine
+      PURCHASE_APPROVAL_LIMIT: ${PURCHASE_APPROVAL_LIMIT:-5000.00}
+      WORKFLOW_API_TOKENS: ${WORKFLOW_API_TOKENS:-}
     ports:
       - "8000:8000"
     volumes:

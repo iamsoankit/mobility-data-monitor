@@ -10,9 +10,11 @@ from sqlalchemy import desc, func, select
 from .database import SessionLocal, initialize_database
 from .models import PipelineRequest, PipelineRun, RecallRecord
 from .pipeline import run_pipeline
+from .workflow import router as workflow_router
 
 app = FastAPI(title="RecallOps API", version="0.1.0", description="Pipeline run status, recall records, and quality checks")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["*"])
+app.include_router(workflow_router)
 run_lock = threading.Lock()
 run_active = False
 
@@ -20,6 +22,21 @@ run_active = False
 @app.on_event("startup")
 def startup() -> None:
     initialize_database()
+    _seed_workflow_inventory()
+
+
+def _seed_workflow_inventory() -> None:
+    from .models import InventoryItem
+
+    with SessionLocal.begin() as db:
+        if db.query(InventoryItem).limit(1).first():
+            return
+        db.add_all([
+            InventoryItem(sku="BRK-PAD-01", item="Front brake pad set", stock_qty=18),
+            InventoryItem(sku="OIL-FLT-01", item="Oil filter", stock_qty=42),
+            InventoryItem(sku="AIR-FLT-01", item="Engine air filter", stock_qty=26),
+            InventoryItem(sku="BAT-12V-01", item="12V vehicle battery", stock_qty=9),
+        ])
 
 
 def _run_payload(run: PipelineRun) -> dict:
@@ -123,6 +140,9 @@ def catalog() -> list[dict]:
         {"table": "pipeline_requests", "grain": "One row per make/model/year request in a run", "key": "run_id + make + model + model_year", "purpose": "Request outcome, retries, response rows, duration, and error"},
         {"table": "vehicle_recalls", "grain": "One recall campaign for one make/model/model year", "key": "campaign_number + make + model + model_year", "purpose": "Normalized recall details; safe to upsert on repeat runs"},
         {"table": "raw JSON snapshots", "grain": "One run snapshot containing successful source responses", "key": "run_id + retrieval timestamp", "purpose": "Source traceability and reprocessing"},
+        {"table": "purchase_requests", "grain": "One submitted purchase request", "key": "id", "purpose": "Requested item, SKU, quantity, amount, requester, and approval state"},
+        {"table": "inventory_items", "grain": "One stock-keeping unit", "key": "sku", "purpose": "Current on-hand quantity, incremented when an approved PO is received"},
+        {"table": "workflow_audit_log", "grain": "One state transition", "key": "id", "purpose": "Actor, previous and next state, timestamp, and optional rejection note"},
     ]
 
 
