@@ -83,6 +83,7 @@ export default function WorkflowDemo({ onExit }) {
   const reset = () => {
     setInventory(startingInventory);
     setRequests(startingRequests);
+    setRole('requester');
     setOpenAudit(null);
     setNotice('Demo reset to its sample data.');
     setForm({ sku: startingInventory[0].sku, qty: '1', amount: '' });
