@@ -125,6 +125,8 @@ Set `WORKFLOW_API_TOKENS` to a JSON object mapping bearer tokens to an actor and
 
 For local setup, copy `.env.example` to `.env`, then start the API and dashboard using the commands above. Open **Purchasing** and paste a token such as `requester-demo`, `approver-demo`, `buyer-demo`, or `admin-demo`. The browser stores it in `sessionStorage` for the current tab.
 
+The Vercel deployment uses two services from this repository: the Vite app in `web/` and the FastAPI app at `recallops.api:app`. `vercel.json` routes `/api/*` to FastAPI and all other paths to the React app. The Vercel project framework must be set to **Services**. For persistent hosted data, connect a Postgres Marketplace integration and set `WORKFLOW_API_TOKENS` as a sensitive environment variable. `DATABASE_URL` from the Postgres integration is normalized to the repository's psycopg driver. Never copy the sample `.env.example` tokens into a public deployment.
+
 | Route | Description |
 |---|---|
 | `GET /api/requests` | List requests, inventory, actor role, and approval limit |
