@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import threading
 from datetime import date
 
@@ -21,6 +22,8 @@ run_active = False
 
 @app.on_event("startup")
 def startup() -> None:
+    if os.getenv("VERCEL") and not os.getenv("DATABASE_URL"):
+        return
     initialize_database()
     _seed_workflow_inventory()
 
